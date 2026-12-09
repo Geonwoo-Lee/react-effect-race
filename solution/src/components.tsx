@@ -1,4 +1,3 @@
-import { DELAY_MS } from "./api";
 import { CATEGORIES, CATEGORY_LABEL } from "./data";
 import type { Category, Product } from "./types";
 
@@ -18,7 +17,6 @@ export function CategoryTabs({ selected, onSelect }: CategoryTabsProps) {
           onClick={() => onSelect(category)}
         >
           {CATEGORY_LABEL[category]}
-          <span className="tab__delay">{DELAY_MS[category] / 1000}초</span>
         </button>
       ))}
     </nav>
