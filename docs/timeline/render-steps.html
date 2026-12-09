@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>화면이 그려지는 과정</title>
+<style>
+  :root {
+    --shoe: #1971C2; --shoe-bg: #D0EBFF;
+    --bag: #868E96; --bag-bg: #F1F3F5;
+    --warn: #E8590C; --warn-bg: #FFF4E6;
+    --ok: #2B8A3E; --ok-bg: #EBFBEE;
+    --ink: #212529; --sub: #868E96; --line: #DEE2E6;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #fff; }
+  body {
+    width: 1320px; padding: 28px 40px 32px;
+    font-family: "Apple SD Gothic Neo", "Pretendard", -apple-system, sans-serif;
+    color: var(--ink); word-break: keep-all;
+  }
+  h1 { margin: 0 0 6px; font-size: 22px; }
+  .lead { margin: 0 0 22px; font-size: 15px; color: var(--sub); font-weight: 600; }
+  .row { display: grid; grid-template-columns: 1fr 30px 1fr 30px 1fr 30px 1fr 30px 1fr; align-items: stretch; }
+  .arrow { display: flex; align-items: center; justify-content: center; font-size: 24px; color: #ADB5BD; font-weight: 700; }
+  .card { border: 1.5px solid var(--line); border-radius: 14px; padding: 14px 14px 12px; display: flex; flex-direction: column; gap: 9px; }
+  .card.effect { border-color: var(--warn); background: var(--warn-bg); }
+  .head { display: flex; align-items: baseline; gap: 6px; }
+  .num { font-size: 20px; font-weight: 800; color: var(--shoe); }
+  .effect .num { color: var(--warn); }
+  .name { font-size: 17px; font-weight: 800; }
+  .code { font-family: "SF Mono", Menlo, monospace; font-size: 12.5px; font-weight: 600; background: #F8F9FA; border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; }
+  .effect .code { background: #fff; }
+  .desc { font-size: 14px; line-height: 1.5; min-height: 63px; }
+  .box { margin-top: auto; border-top: 1px dashed var(--line); padding-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+  .box .k { font-size: 12.5px; font-weight: 700; color: var(--sub); }
+  .tree { font-family: "SF Mono", Menlo, monospace; font-size: 12px; line-height: 1.7; border: 1.5px dashed #ADB5BD; border-radius: 8px; padding: 6px 9px; background: #fff; }
+  .tree .on { color: var(--shoe); font-weight: 800; }
+  .diff { display: grid; grid-template-columns: 40px 1fr; gap: 5px 6px; align-items: center; font-size: 12.5px; }
+  .diff .k { font-size: 12px; }
+  .tag { border-radius: 7px; padding: 4px 7px; font-weight: 800; font-size: 12.5px; text-align: center; border: 1.5px solid; }
+  .chg { color: var(--shoe); background: var(--shoe-bg); border-color: var(--shoe); }
+  .same { color: var(--bag); background: var(--bag-bg); border-color: #ADB5BD; }
+  .screen { display: grid; grid-template-columns: 36px 1fr; gap: 6px 8px; align-items: center; }
+  .chip { border-radius: 8px; padding: 6px 8px; font-size: 13.5px; font-weight: 800; text-align: center; border: 1.5px solid; }
+  .shoe { color: var(--shoe); background: var(--shoe-bg); border-color: var(--shoe); }
+  .bag { color: var(--bag); background: var(--bag-bg); border-color: #ADB5BD; }
+  .changed { box-shadow: 0 0 0 3px rgba(25, 113, 194, 0.25); }
+  .note { font-size: 12.5px; color: var(--warn); font-weight: 700; line-height: 1.45; }
+  .brace { display: grid; grid-template-columns: 1fr 30px 1fr 30px 1fr 30px 1fr 30px 1fr; margin-top: 10px; }
+  .brace .react { grid-column: 1 / 8; border: 2px solid var(--shoe); border-top: none; border-radius: 0 0 12px 12px; height: 12px; }
+  .brace .eff { grid-column: 9 / 10; border: 2px solid var(--warn); border-top: none; border-radius: 0 0 12px 12px; height: 12px; }
+  .labels { display: grid; grid-template-columns: 1fr 30px 1fr 30px 1fr 30px 1fr 30px 1fr; margin-top: 6px; font-size: 14px; font-weight: 800; text-align: center; }
+  .labels .react { grid-column: 1 / 8; color: var(--shoe); }
+  .labels .eff { grid-column: 9 / 10; color: var(--warn); }
+  .snap { margin-top: 22px; border: 1.5px solid var(--line); border-radius: 14px; padding: 14px 18px; display: grid; grid-template-columns: auto 1fr 1fr; gap: 14px; align-items: center; }
+  .snap .t { font-size: 15px; font-weight: 800; }
+  .snap .t small { display: block; font-size: 13px; color: var(--sub); font-weight: 600; margin-top: 3px; }
+  .r { border-radius: 10px; padding: 10px 14px; border: 1.5px solid; font-family: "SF Mono", Menlo, monospace; font-size: 14px; font-weight: 700; display: flex; justify-content: space-between; gap: 10px; }
+  .r span { font-family: "Apple SD Gothic Neo", sans-serif; font-size: 13px; }
+</style>
+</head>
+<body>
+  <h1>state가 바뀌면 화면은 이 순서로 그려져요</h1>
+  <p class="lead">가방 상품이 보이는 상태에서 신발 탭을 누를 때 · useEffect는 화면 반영이 끝난 뒤 맨 마지막에 실행돼요</p>
+
+  <div class="row">
+    <div class="card">
+      <div class="head"><span class="num">①</span><span class="name">state 변경</span></div>
+      <div class="code">setCategory("shoes")</div>
+      <div class="desc">신발 탭을 누르면 category가 bags에서 shoes로 바뀌어요</div>
+      <div class="box">
+        <span class="k">category</span>
+        <div class="diff"><span class="tag same">bags</span><span class="tag chg">→ shoes</span></div>
+      </div>
+    </div>
+    <div class="arrow">→</div>
+
+    <div class="card">
+      <div class="head"><span class="num">②</span><span class="name">렌더링</span></div>
+      <div class="code">App() 다시 실행</div>
+      <div class="desc">컴포넌트 함수를 다시 실행해 새 설계도(가상 DOM)를 계산해요</div>
+      <div class="box">
+        <span class="k">새 설계도</span>
+        <div class="tree">&lt;Tabs 선택=<b class="on">신발</b>/&gt;<br>&lt;h2&gt;<b class="on">신발</b> 카테고리&lt;/h2&gt;<br>&lt;List&gt;가방 상품&lt;/List&gt;</div>
+      </div>
+    </div>
+    <div class="arrow">→</div>
+
+    <div class="card">
+      <div class="head"><span class="num">③</span><span class="name">비교</span></div>
+      <div class="code">이전 설계도 vs 새 설계도</div>
+      <div class="desc">이전 설계도와 비교해서 달라진 곳만 찾아요</div>
+      <div class="box">
+        <div class="diff"><span class="k">탭</span><span class="tag chg">가방 → 신발</span></div>
+        <div class="diff"><span class="k">제목</span><span class="tag chg">가방 → 신발</span></div>
+        <div class="diff"><span class="k">목록</span><span class="tag same">그대로</span></div>
+      </div>
+    </div>
+    <div class="arrow">→</div>
+
+    <div class="card">
+      <div class="head"><span class="num">④</span><span class="name">화면 반영</span></div>
+      <div class="code">실제 DOM 업데이트</div>
+      <div class="desc">달라진 부분만 실제 화면(DOM)에 반영해요</div>
+      <div class="box">
+        <div class="screen">
+          <span class="k">제목</span><div class="chip shoe changed">신발</div>
+          <span class="k">목록</span><div class="chip bag">가방 상품</div>
+        </div>
+      </div>
+    </div>
+    <div class="arrow">→</div>
+
+    <div class="card effect">
+      <div class="head"><span class="num">⑤</span><span class="name">useEffect 실행</span></div>
+      <div class="code">fetchProducts(category)</div>
+      <div class="desc">화면 반영이 끝난 뒤, 새 category로 상품을 요청해요</div>
+      <div class="box">
+        <span class="note">그래서 응답이 오기 전까지는 제목은 신발, 목록은 가방이에요 (1-2)</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="brace"><div class="react"></div><div class="eff"></div></div>
+  <div class="labels"><div class="react">React가 화면을 그리는 일</div><div class="eff">그다음에 실행</div></div>
+
+  <div class="snap">
+    <div class="t">렌더링마다 값이 따로예요<small>새 렌더링이 생겨도 이전 렌더링의 값은 바뀌지 않아요 (1-4, 1-6)</small></div>
+    <div class="r bag">category = "bags" <span>가방 탭일 때의 렌더링</span></div>
+    <div class="r shoe">category = "shoes" <span>신발 탭을 누른 뒤의 렌더링</span></div>
+  </div>
+</body>
+</html>
